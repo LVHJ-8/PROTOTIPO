@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGCD · Sistema Integral de Gestión y Contratación de Docentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#EEEBE2;
+  --surface:#FFFFFF;
+  --surface-2:#F7F4EC;
+  --ink:#1C2530;
+  --ink-soft:#5B6472;
+  --ink-faint:#8A8F82;
+  --primary:#20395C;
+  --primary-dark:#152740;
+  --primary-soft:#DCE3ED;
+  --accent:#C4922A;
+  --accent-soft:#F4E6C6;
+  --accent-ink:#5C4110;
+  --secondary:#2E6C58;
+  --secondary-soft:#DBEAE3;
+  --secondary-ink:#17392E;
+  --danger:#9E3B37;
+  --danger-soft:#F3DCDA;
+  --danger-ink:#5C201D;
+  --border:#DCD7C8;
+  --border-soft:#E9E5D8;
+  --radius:10px;
+  --font-display:'Fraunces', Georgia, serif;
+  --font-sans:'Inter', -apple-system, sans-serif;
+  --font-mono:'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:var(--font-sans);background:var(--bg);color:var(--ink);}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:600;margin:0;color:var(--ink);}
+p{margin:0;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:#C9C3B2;border-radius:6px;}
+
+/* ---------- terraced andenes motif ---------- */
+.terraces{width:100%;height:26px;display:block;}
+.terraces path{fill:none;}
+
+/* ---------- LOGIN ---------- */
+#login-screen{
+  min-height:100vh;display:flex;align-items:stretch;justify-content:center;
+  background:linear-gradient(180deg,#0F1E33 0%,#1B3252 55%,#2E4A6B 100%);
+  position:relative;overflow:hidden;
+}
+#login-screen .mountains{position:absolute;bottom:0;left:0;width:100%;opacity:0.9;}
+.login-wrap{position:relative;z-index:2;width:100%;max-width:1080px;margin:auto;
+  display:grid;grid-template-columns:1.1fr 0.9fr;gap:0;background:rgba(255,255,255,0.03);
+  border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.35);}
+.login-left{padding:56px 48px;color:#F3EFE3;display:flex;flex-direction:column;justify-content:center;gap:20px;}
+.login-eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#D9B968;}
+.login-left h1{font-size:38px;line-height:1.15;color:#FBF8F1;}
+.login-left p.lede{color:#C9D2DF;font-size:15px;line-height:1.6;max-width:420px;}
+.stat-row{display:flex;gap:28px;margin-top:8px;}
+.stat-row div p:first-child{font-family:var(--font-display);font-size:22px;color:#F3EFE3;}
+.stat-row div p:last-child{font-size:12px;color:#9FB0C4;margin-top:2px;}
+.login-right{background:var(--surface);padding:48px 44px;display:flex;flex-direction:column;justify-content:center;gap:18px;}
+.login-right h2{font-size:20px;}
+.login-right .sub{color:var(--ink-soft);font-size:13.5px;margin-top:4px;line-height:1.5;}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.role-card{border:1px solid var(--border);border-radius:var(--radius);padding:13px 14px;text-align:left;
+  background:var(--surface-2);transition:all .15s ease;}
+.role-card:hover{border-color:var(--primary);background:var(--primary-soft);}
+.role-card.active{border-color:var(--accent);background:var(--accent-soft);}
+.role-card b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:2px;}
+.role-card span{font-size:11.5px;color:var(--ink-soft);}
+.btn{border-radius:8px;border:1px solid var(--border);background:var(--surface);padding:10px 16px;
+  font-size:13.5px;font-weight:500;color:var(--ink);display:inline-flex;align-items:center;gap:8px;}
+.btn:hover{border-color:var(--primary);}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-accent{background:var(--accent);border-color:var(--accent);color:#3A2A08;}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--ink-soft);}
+.btn-sm{padding:6px 11px;font-size:12.5px;}
+.btn-block{width:100%;justify-content:center;}
+.btn[disabled]{opacity:0.45;pointer-events:none;}
+
+/* ---------- APP SHELL ---------- */
+#app{display:none;min-height:100vh;grid-template-columns:250px 1fr;}
+#app.show{display:grid;}
+.sidebar{background:var(--primary);color:#E7ECF3;display:flex;flex-direction:column;padding:22px 16px;position:relative;}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px 22px;border-bottom:1px solid rgba(255,255,255,0.12);margin-bottom:16px;}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:600;color:#3A2A08;font-size:15px;flex-shrink:0;}
+.brand b{font-size:14.5px;color:#fff;display:block;line-height:1.25;}
+.brand span{font-size:10.5px;color:#9FB0C4;letter-spacing:.04em;}
+.nav-group-label{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#7C8CA3;padding:14px 10px 6px;}
+.nav-item{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;color:#C7D2E0;font-size:13.5px;
+  cursor:pointer;margin-bottom:2px;border-left:2.5px solid transparent;}
+.nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:0.85;}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:#fff;}
+.nav-item.active{background:rgba(196,146,42,0.16);color:#fff;border-left-color:var(--accent);}
+.nav-item.active svg{opacity:1;}
+.sidebar-footer{margin-top:auto;padding-top:14px;}
+.sidebar .terraces-deco{margin:16px -16px -22px;opacity:0.5;}
+.logout-btn{display:flex;align-items:center;gap:9px;padding:9px 10px;color:#9FB0C4;font-size:13px;border-radius:8px;cursor:pointer;}
+.logout-btn:hover{background:rgba(255,255,255,0.06);color:#fff;}
+
+.main{display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 30px;display:flex;align-items:center;justify-content:space-between;}
+.topbar .crumbs{font-size:12px;color:var(--ink-faint);font-family:var(--font-mono);letter-spacing:.02em;}
+.topbar h2{font-size:20px;margin-top:2px;}
+.topbar-right{display:flex;align-items:center;gap:16px;}
+.role-badge{background:var(--secondary-soft);color:var(--secondary-ink);font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:20px;}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;}
+.content{padding:26px 30px 50px;flex:1;}
+.view{display:none;}
+.view.active{display:block;}
+
+/* ---------- shared components ---------- */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:24px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.kpi-card p.label{font-size:12px;color:var(--ink-soft);margin-bottom:8px;}
+.kpi-card p.value{font-family:var(--font-display);font-size:26px;color:var(--ink);}
+.kpi-card p.delta{font-size:11.5px;margin-top:6px;color:var(--secondary-ink);}
+.kpi-card p.delta.down{color:var(--danger-ink);}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:22px;}
+.panel-head{padding:16px 20px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;}
+.panel-head h3{font-size:15.5px;}
+.panel-head p{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+.panel-body{padding:18px 20px;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-faint);
+  padding:10px 20px;border-bottom:1px solid var(--border);background:var(--surface-2);}
+td{padding:12px 20px;border-bottom:1px solid var(--border-soft);color:var(--ink);}
+tr:last-child td{border-bottom:none;}
+tr.row-hover:hover td{background:var(--surface-2);}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;}
+.tag-gold{background:var(--accent-soft);color:var(--accent-ink);}
+.tag-green{background:var(--secondary-soft);color:var(--secondary-ink);}
+.tag-red{background:var(--danger-soft);color:var(--danger-ink);}
+.tag-blue{background:var(--primary-soft);color:var(--primary);}
+.tag-gray{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border);}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;}
+.field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:13.5px;background:var(--surface-2);color:var(--ink);}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--primary);background:#fff;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(20,26,34,0.55);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--surface);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;}
+.modal-head{padding:20px 24px;border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:flex-start;}
+.modal-head p{font-size:12px;color:var(--ink-soft);margin-top:3px;}
+.modal-body{padding:22px 24px;}
+.modal-foot{padding:16px 24px;border-top:1px solid var(--border-soft);display:flex;justify-content:flex-end;gap:10px;}
+.icon-btn{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);}
+.icon-btn:hover{background:var(--surface-2);}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--primary);color:#fff;padding:13px 18px;border-radius:9px;
+  font-size:13px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:200;
+  opacity:0;transform:translateY(10px);transition:all .25s ease;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+.kanban{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:start;}
+.kanban-col{background:var(--surface-2);border-radius:12px;padding:12px;min-height:120px;}
+.kanban-col h4{font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;display:flex;justify-content:space-between;}
+.kcard{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:9px;font-size:12.5px;}
+.kcard b{display:block;font-size:13px;margin-bottom:3px;}
+.kcard .meta{color:var(--ink-faint);font-size:11px;}
+
+.timeline{border-left:2px solid var(--border);margin-left:8px;padding-left:20px;}
+.tl-item{position:relative;padding-bottom:22px;}
+.tl-item::before{content:'';position:absolute;left:-26px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--surface);}
+.tl-item b{font-size:13.5px;}
+.tl-item p{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+.tl-item .date{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-faint);}
+
+.schedule{display:grid;grid-template-columns:70px repeat(6,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.schedule > div{background:var(--surface);padding:8px 6px;font-size:11px;min-height:44px;}
+.schedule .head{background:var(--surface-2);font-weight:600;text-align:center;color:var(--ink-soft);}
+.schedule .time{background:var(--surface-2);color:var(--ink-faint);font-family:var(--font-mono);font-size:10.5px;text-align:right;padding-right:8px;}
+.block{border-radius:6px;padding:5px 7px;font-size:10.5px;line-height:1.3;}
+
+.empty-state{padding:40px 20px;text-align:center;color:var(--ink-soft);}
+.empty-state svg{width:40px;height:40px;margin-bottom:10px;opacity:0.4;}
+.empty-state p{font-size:13px;}
+
+.progress-bar{height:7px;background:var(--surface-2);border-radius:6px;overflow:hidden;}
+.progress-bar div{height:100%;background:var(--accent);}
+
+@media (max-width: 900px){
+  .login-wrap{grid-template-columns:1fr;}
+  .login-left{display:none;}
+  #app.show{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .kanban{grid-template-columns:1fr;}
+  .schedule{grid-template-columns:60px repeat(6,minmax(90px,1fr));overflow-x:auto;}
+}
+</style>
+</head>
+<body>
+
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11v2a2 2 0 0 0 2 2h1l1 5h2l-1-5h2l7 4V6l-7 4H6a2 2 0 0 0-2 2z"/><path d="M18 9v6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="8.5" r="2.6"/><path d="M15.5 14.2c2.7.4 4.5 2.7 4.5 5.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M11 20V4M18 20v-7"/><path d="M3 20h18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"/><circle cx="12" cy="11" r="2.3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h4l2 3h4l2-3h4"/><path d="M5 12l1.5-7h11L19 12"/><path d="M4 12v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6"/></symbol>
+</svg>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-screen">
+  <svg class="mountains" viewBox="0 0 1200 260" preserveAspectRatio="none">
+    <polygon points="0,260 0,190 90,190 90,160 180,160 180,130 270,130 270,105 360,105 360,260" fill="#122238"/>
+    <polygon points="1200,260 1200,175 1110,175 1110,145 1020,145 1020,120 930,120 930,95 840,95 840,260" fill="#122238"/>
+    <polygon points="250,260 250,150 400,150 400,110 560,110 560,80 730,80 730,120 900,120 900,150 1050,150 1050,260" fill="#1B3252" opacity="0.9"/>
+  </svg>
+  <div class="login-wrap">
+    <div class="login-left">
+      <span class="login-eyebrow">UNSAAC · E.P. Ing. de Sistemas e Informática</span>
+      <h1>Sistema Integral de Gestión y Contratación de Docentes</h1>
+      <p class="lede">Prototipo funcional del proyecto de análisis y diseño: convocatorias, postulaciones, evaluación, contratos, carga académica y reportes en una sola plataforma.</p>
+      <div class="stat-row">
+        <div><p>10</p><p>casos de uso cubiertos</p></div>
+        <div><p>6</p><p>módulos del sistema</p></div>
+        <div><p>6</p><p>roles con permisos propios</p></div>
+      </div>
+    </div>
+    <div class="login-right">
+      <div>
+        <h2>Ingresar al sistema</h2>
+        <p class="sub">Elige un rol para simular su vista. Cada rol muestra únicamente los módulos que le corresponden según la matriz de permisos del diseño.</p>
+      </div>
+      <div class="role-grid" id="role-grid"></div>
+      <button class="btn btn-primary btn-block" id="btn-enter" disabled>Ingresar al panel →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">SD</div>
+      <div><b>SIGCD</b><span>Gestión Docente · UNSAAC</span></div>
+    </div>
+    <nav id="nav-container" style="flex:1;overflow-y:auto;"></nav>
+    <div class="sidebar-footer">
+      <div class="logout-btn" id="btn-logout"><svg width="17" height="17"><use href="#i-power"/></svg> Cambiar de rol</div>
+      <svg class="terraces-deco" viewBox="0 0 250 26" preserveAspectRatio="none"><polyline points="0,26 0,18 40,18 40,10 80,10 80,4 130,4 130,10 170,10 170,18 210,18 210,26" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2"/></svg>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="crumbs" id="crumb-text">SIGCD / Panel</div>
+        <h2 id="view-title">Panel general</h2>
+      </div>
+      <div class="topbar-right">
+        <span class="role-badge" id="role-badge-top">Rol</span>
+        <div class="avatar" id="avatar-initials">--</div>
+      </div>
+    </div>
+    <div class="content" id="content-container"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-box"></div>
+</div>
+
+<div class="toast" id="toast">Guardado correctamente</div>
+
+<script>
+/* ============================================================
+   DATA MODEL — reflects the modules and use cases described
+   in the project document (convocatorias, postulaciones,
+   evaluación, contratos, académico, reportes, usuarios)
+   ============================================================ */
+
+const ROLES = [
+  {id:'administrador', label:'Administrador', desc:'Acceso total, usuarios y auditoría', initials:'AD'},
+  {id:'rrhh', label:'Recursos Humanos', desc:'Convocatorias, postulantes y contratos', initials:'RH'},
+  {id:'comite', label:'Comité Evaluador', desc:'Evaluación de expedientes y entrevistas', initials:'CE'},
+  {id:'coordinador', label:'Coord. Académico', desc:'Cursos, horarios y asistencia', initials:'CA'},
+  {id:'docente', label:'Docente', desc:'Mi horario, mis cursos y asistencia', initials:'DO'},
+  {id:'postulante', label:'Postulante', desc:'Mis postulaciones y documentos', initials:'PO'},
+];
+
+const NAV = [
+  {id:'dashboard', label:'Panel general', icon:'i-grid', roles:['administrador','rrhh','comite','coordinador','docente','postulante'], group:'General'},
+  {id:'convocatorias', label:'Convocatorias', icon:'i-megaphone', roles:['administrador','rrhh'], group:'Contratación'},
+  {id:'postulantes', label:'Postulantes', icon:'i-users', roles:['administrador','rrhh','comite'], group:'Contratación'},
+  {id:'evaluacion', label:'Evaluación', icon:'i-check', roles:['administrador','comite'], group:'Contratación'},
+  {id:'contratos', label:'Contratos', icon:'i-file', roles:['administrador','rrhh'], group:'Contratación'},
+  {id:'academico', label:'Cursos y horarios', icon:'i-cal', roles:['administrador','coordinador'], group:'Académico'},
+  {id:'mihorario', label:'Mi horario', icon:'i-cal', roles:['docente'], group:'Académico'},
+  {id:'asistencia', label:'Asistencia docente', icon:'i-clock', roles:['administrador','coordinador'], group:'Académico'},
+  {id:'miasistencia', label:'Mi asistencia', icon:'i-clock', roles:['docente'], group:'Académico'},
+  {id:'miperfil', label:'Mis postulaciones', icon:'i-user', roles:['postulante'], group:'Mi cuenta'},
+  {id:'reportes', label:'Reportes', icon:'i-chart', roles:['administrador','rrhh','coordinador'], group:'Análisis'},
+  {id:'usuarios', label:'Usuarios y roles', icon:'i-shield', roles:['administrador'], group:'Sistema'},
+];
+
+let CONVOCATORIAS = [
+  {codigo:'CONV-2026-014', area:'Ingeniería de Sistemas', vacantes:2, cierre:'18 jul 2026', postulantes:23, estado:'Abierta'},
+  {codigo:'CONV-2026-013', area:'Ciencias Sociales', vacantes:1, cierre:'10 jul 2026', postulantes:11, estado:'En evaluación'},
+  {codigo:'CONV-2026-012', area:'Filosofía y Humanidades', vacantes:1, cierre:'02 jul 2026', postulantes:8, estado:'Cerrada'},
+  {codigo:'CONV-2026-011', area:'Matemática Aplicada', vacantes:3, cierre:'28 jun 2026', postulantes:19, estado:'Adjudicada'},
+];
+
+let POSTULANTES = [
+  {nombre:'Karen Huamán Sonco', area:'Ing. de Sistemas', estado:'Registrado', puntaje:null},
+  {nombre:'Renzo Apaza Quispe', area:'Ing. de Sistemas', estado:'En evaluación', puntaje:78},
+  {nombre:'Milagros Ttito Ccoyo', area:'Ing. de Sistemas', estado:'En evaluación', puntaje:85},
+  {nombre:'Fredy Choquehuanca', area:'Ciencias Sociales', estado:'Preseleccionado', puntaje:91},
+  {nombre:'Grecia Mamani Turpo', area:'Matemática', estado:'Contratado', puntaje:96},
+  {nombre:'Elmer Zuñiga Prado', area:'Matemática', estado:'Rechazado', puntaje:54},
+];
+
+let CONTRATOS = [
+  {docente:'Grecia Mamani Turpo', curso:'Cálculo II', inicio:'01 ago 2026', fin:'20 dic 2026', estado:'Vigente'},
+  {docente:'Horacio Béjar Rivera', curso:'Base de Datos I', inicio:'01 mar 2026', fin:'15 jul 2026', estado:'Por vencer'},
+  {docente:'Ana Luz Farfán Pino', curso:'Ingeniería de Software', inicio:'01 mar 2026', fin:'15 jul 2026', estado:'Vigente'},
+  {docente:'Julio Cáceres Delgado', curso:'Redes de Computadoras', inicio:'01 ago 2025', fin:'15 dic 2025', estado:'Finalizado'},
+];
+
+let USUARIOS = [
+  {nombre:'Edwin Alvarado Choque', rol:'Administrador', correo:'e.alvarado@unsaac.edu.pe', activo:true},
+  {nombre:'Joel Yapura Rupaylla', rol:'Recursos Humanos', correo:'j.yapura@unsaac.edu.pe', activo:true},
+  {nombre:'Hareth Lucero Ventura', rol:'Comité Evaluador', correo:'h.lucero@unsaac.edu.pe', activo:true},
+  {nombre:'Joseph Salazar Llavilla', rol:'Coordinador Académico', correo:'j.salazar@unsaac.edu.pe', activo:false},
+];
+
+const KPIS = {
+  administrador:[
+    {label:'Convocatorias abiertas',value:'4',delta:'+1 esta semana'},
+    {label:'Postulantes activos',value:'61',delta:'+9 esta semana'},
+    {label:'Contratos vigentes',value:'118',delta:'96% ocupación'},
+    {label:'Usuarios del sistema',value:'42',delta:'6 roles configurados'},
+  ],
+  rrhh:[
+    {label:'Convocatorias abiertas',value:'4',delta:'+1 esta semana'},
+    {label:'Postulaciones nuevas',value:'23',delta:'CONV-2026-014'},
+    {label:'Contratos por vencer',value:'7',delta:'próximos 30 días',down:true},
+    {label:'Tiempo prom. contratación',value:'12 días',delta:'-18 días vs. proceso manual'},
+  ],
+  comite:[
+    {label:'Expedientes por evaluar',value:'9',delta:'2 convocatorias'},
+    {label:'Entrevistas programadas',value:'5',delta:'esta semana'},
+    {label:'Evaluados este mes',value:'34',delta:'promedio 79.4 pts'},
+    {label:'Preseleccionados',value:'6',delta:'en 2 áreas'},
+  ],
+  coordinador:[
+    {label:'Cursos asignados',value:'86',delta:'de 90 programados'},
+    {label:'Conflictos de horario',value:'0',delta:'validación automática'},
+    {label:'Asistencia promedio',value:'94.2%',delta:'último mes'},
+    {label:'Docentes activos',value:'118',delta:'10 facultades'},
+  ],
+  docente:[
+    {label:'Cursos a cargo',value:'2',delta:'ciclo 2026-I'},
+    {label:'Horas semanales',value:'16 h',delta:'dentro de tu carga'},
+    {label:'Asistencia del mes',value:'96%',delta:'1 tardanza registrada'},
+    {label:'Próxima clase',value:'Lun 8:00',delta:'Base de Datos I'},
+  ],
+  postulante:[
+    {label:'Postulaciones activas',value:'1',delta:'CONV-2026-014'},
+    {label:'Documentos cargados',value:'4 / 4',delta:'expediente completo'},
+    {label:'Estado actual',value:'En evaluación',delta:'comité evaluador'},
+    {label:'Posición estimada',value:'3 / 23',delta:'según puntaje parcial'},
+  ],
+};
+
+let currentRole = null;
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+const roleGrid = document.getElementById('role-grid');
+ROLES.forEach(r=>{
+  const el = document.createElement('button');
+  el.className = 'role-card';
+  el.type = 'button';
+  el.innerHTML = `<b>${r.label}</b><span>${r.desc}</span>`;
+  el.addEventListener('click', ()=>{
+    document.querySelectorAll('.role-card').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    currentRole = r.id;
+    document.getElementById('btn-enter').disabled = false;
+  });
+  roleGrid.appendChild(el);
+});
+
+document.getElementById('btn-enter').addEventListener('click', ()=>{
+  if(!currentRole) return;
+  enterApp(currentRole);
+});
+
+document.getElementById('btn-logout').addEventListener('click', ()=>{
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login-screen').style.display = 'flex';
+  document.querySelectorAll('.role-card').forEach(c=>c.classList.remove('active'));
+  document.getElementById('btn-enter').disabled = true;
+  currentRole = null;
+});
+
+function enterApp(roleId){
+  const role = ROLES.find(r=>r.id===roleId);
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  document.getElementById('role-badge-top').textContent = role.label;
+  document.getElementById('avatar-initials').textContent = role.initials;
+  buildNav(roleId);
+  const firstView = NAV.find(n=>n.roles.includes(roleId));
+  showView(firstView.id, roleId);
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+function buildNav(roleId){
+  const nav = document.getElementById('nav-container');
+  nav.innerHTML = '';
+  let lastGroup = null;
+  NAV.filter(n=>n.roles.includes(roleId)).forEach(n=>{
+    if(n.group !== lastGroup){
+      const label = document.createElement('div');
+      label.className = 'nav-group-label';
+      label.textContent = n.group;
+      nav.appendChild(label);
+      lastGroup = n.group;
+    }
+    const item = document.createElement('div');
+    item.className = 'nav-item';
+    item.dataset.view = n.id;
+    item.innerHTML = `<svg><use href="#${n.icon}"/></svg><span>${n.label}</span>`;
+    item.addEventListener('click', ()=>showView(n.id, roleId));
+    nav.appendChild(item);
+  });
+}
+
+function showView(viewId, roleId){
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.toggle('active', i.dataset.view===viewId));
+  const navEntry = NAV.find(n=>n.id===viewId);
+  document.getElementById('view-title').textContent = navEntry.label;
+  document.getElementById('crumb-text').textContent = 'SIGCD / ' + navEntry.group;
+  renderView(viewId, roleId);
+}
+
+/* ============================================================
+   RENDER — one function per view
+   ============================================================ */
+function renderView(viewId, roleId){
+  const c = document.getElementById('content-container');
+  const builders = {
+    dashboard: ()=>viewDashboard(roleId),
+    convocatorias: viewConvocatorias,
+    postulantes: viewPostulantes,
+    evaluacion: viewEvaluacion,
+    contratos: viewContratos,
+    academico: ()=>viewAcademico(false),
+    mihorario: ()=>viewAcademico(true),
+    asistencia: ()=>viewAsistencia(false),
+    miasistencia: ()=>viewAsistencia(true),
+    miperfil: viewMiPerfil,
+    reportes: viewReportes,
+    usuarios: viewUsuarios,
+  };
+  c.innerHTML = builders[viewId] ? builders[viewId]() : '';
+  afterRender(viewId);
+}
+
+function kpiCard(k){
+  return `<div class="kpi-card"><p class="label">${k.label}</p><p class="value">${k.value}</p>
+    <p class="delta ${k.down?'down':''}">${k.delta}</p></div>`;
+}
+
+function viewDashboard(roleId){
+  const role = ROLES.find(r=>r.id===roleId);
+  const kpis = KPIS[roleId].map(kpiCard).join('');
+  return `
+  <div class="kpi-grid">${kpis}</div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><div><h3>Actividad reciente</h3><p>Últimos movimientos relevantes para tu rol</p></div></div>
+      <div class="panel-body">
+        <div class="timeline">
+          <div class="tl-item"><span class="date">Hoy, 09:12</span><b>Nueva postulación registrada</b><p>Renzo Apaza Quispe se postuló a CONV-2026-014.</p></div>
+          <div class="tl-item"><span class="date">Ayer, 16:40</span><b>Contrato generado</b><p>Grecia Mamani Turpo — Cálculo II, ciclo 2026-I.</p></div>
+          <div class="tl-item"><span class="date">Ayer, 11:05</span><b>Evaluación registrada</b><p>Milagros Ttito Ccoyo obtuvo 85 puntos en entrevista.</p></div>
+          <div class="tl-item"><span class="date">Lun 04 jul</span><b>Convocatoria publicada</b><p>CONV-2026-014 · Ingeniería de Sistemas, 2 vacantes.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h3>Distribución de postulantes</h3><p>Por estado del proceso</p></div></div>
+      <div class="panel-body"><canvas id="chart-dash" height="200"></canvas></div>
+    </div>
+  </div>`;
+}
+
+function estadoTag(estado){
+  const map = {
+    'Abierta':'tag-green','En evaluación':'tag-gold','Cerrada':'tag-gray','Adjudicada':'tag-blue',
+    'Registrado':'tag-gray','Preseleccionado':'tag-gold','Contratado':'tag-green','Rechazado':'tag-red',
+    'Vigente':'tag-green','Por vencer':'tag-gold','Finalizado':'tag-gray',
+  };
+  return `<span class="tag ${map[estado]||'tag-gray'}">${estado}</span>`;
+}
+
+function viewConvocatorias(){
+  const rows = CONVOCATORIAS.map(c=>`
+    <tr class="row-hover">
+      <td style="font-family:var(--font-mono);font-size:12px;">${c.codigo}</td>
+      <td>${c.area}</td>
+      <td>${c.vacantes}</td>
+      <td>${c.postulantes}</td>
+      <td>${c.cierre}</td>
+      <td>${estadoTag(c.estado)}</td>
+    </tr>`).join('');
+  return `
+  <div class="panel">
+    <div class="panel-head">
+      <div><h3>Convocatorias docentes</h3><p>Registro, publicación y cronograma de plazas — CU-02</p></div>
+      <button class="btn btn-primary btn-sm" onclick="openModalConvocatoria()"><svg width="15" height="15"><use href="#i-plus"/></svg> Nueva convocatoria</button>
+    </div>
+    <table>
+      <thead><tr><th>Código</th><th>Área / cargo</th><th>Vacantes</th><th>Postulantes</th><th>Cierre</th><th>Estado</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+function openModalConvocatoria(){
+  openModal(`
+    <div class="modal-head">
+      <div><h3>Nueva convocatoria</h3><p>CU-02 · Registrar convocatoria docente</p></div>
+      <div class="icon-btn" onclick="closeModal()"><svg width="18" height="18"><use href="#i-x"/></svg></div>
+    </div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="field"><label>Área o especialidad</label><input id="f-area" placeholder="Ej. Ingeniería de Sistemas"></div>
+        <div class="field"><label>Vacantes</label><input id="f-vac" type="number" min="1" value="1"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Fecha de cierre</label><input id="f-cierre" type="date"></div>
+        <div class="field"><label>Modalidad</label><select id="f-mod"><option>Concurso público</option><option>Contrato temporal</option><option>Encargatura</option></select></div>
+      </div>
+      <div class="field"><label>Requisitos mínimos</label><textarea rows="3" placeholder="Grado, experiencia, especialización requerida..."></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveConvocatoria()">Publicar convocatoria</button>
+    </div>`);
+}
+
+function saveConvocatoria(){
+  const area = document.getElementById('f-area').value || 'Nueva área';
+  const vac = document.getElementById('f-vac').value || 1;
+  const cierre = document.getElementById('f-cierre').value || 'Por definir';
+  CONVOCATORIAS.unshift({codigo:'CONV-2026-0'+(15+CONVOCATORIAS.length), area, vacantes:vac, cierre, postulantes:0, estado:'Abierta'});
+  closeModal();
+  showToast('Convocatoria publicada correctamente');
+  renderView('convocatorias', currentRoleActive());
+}
+
+function viewPostulantes(){
+  const estados = ['Registrado','En evaluación','Preseleccionado','Contratado','Rechazado'];
+  const cols = estados.map(e=>{
+    const items = POSTULANTES.filter(p=>p.estado===e).map(p=>`
+      <div class="kcard"><b>${p.nombre}</b><span class="meta">${p.area}${p.puntaje?' · '+p.puntaje+' pts':''}</span></div>`).join('');
+    return `<div class="kanban-col"><h4>${e} <span>${POSTULANTES.filter(p=>p.estado===e).length}</span></h4>${items || '<p style="font-size:11.5px;color:var(--ink-faint);">Sin registros</p>'}</div>`;
+  }).join('');
+  return `
+  <div class="panel">
+    <div class="panel-head"><div><h3>Postulantes y expedientes</h3><p>CU-03 / CU-04 · Registro, documentación y avance del proceso</p></div>
+    <button class="btn btn-sm" onclick="showToast('Búsqueda de postulantes')"><svg width="15" height="15"><use href="#i-search"/></svg> Buscar</button></div>
+    <div class="panel-body"><div class="kanban">${cols}</div></div>
+  </div>`;
+}
+
+function viewEvaluacion(){
+  const evaluables = POSTULANTES.filter(p=>p.puntaje!==null).sort((a,b)=>b.puntaje-a.puntaje);
+  const rows = evaluables.map((p,i)=>`
+    <tr class="row-hover">
+      <td>${i+1}</td>
+      <td>${p.nombre}</td>
+      <td>${p.area}</td>
+      <td>${p.puntaje}</td>
+      <td><div class="progress-bar" style="width:110px;"><div style="width:${p.puntaje}%;"></div></div></td>
+      <td>${estadoTag(p.estado)}</td>
+    </tr>`).join('');
+  return `
+  <div class="panel">
+    <div class="panel-head"><div><h3>Evaluación y ranking</h3><p>CU-05 / CU-06 · Puntajes de expediente, entrevista y clase modelo</p></div>
+    <button class="btn btn-primary btn-sm" onclick="openModalEvaluacion()"><svg width="15" height="15"><use href="#i-plus"/></svg> Registrar puntaje</button></div>
+    <table>
+      <thead><tr><th>#</th><th>Postulante</th><th>Área</th><th>Puntaje</th><th>Progreso</th><th>Estado</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+function openModalEvaluacion(){
+  const options = POSTULANTES.map(p=>`<option>${p.nombre}</option>`).join('');
+  openModal(`
+    <div class="modal-head">
+      <div><h3>Registrar evaluación</h3><p>CU-05 · Expediente, entrevista y clase modelo</p></div>
+      <div class="icon-btn" onclick="closeModal()"><svg width="18" height="18"><use href="#i-x"/></svg></div>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Postulante</label><select>${options}</select></div>
+      <div class="grid-3">
+        <div class="field"><label>Expediente</label><input type="number" min="0" max="100" value="80"></div>
+        <div class="field"><label>Entrevista</label><input type="number" min="0" max="100" value="80"></div>
+        <div class="field"><label>Clase modelo</label><input type="number" min="0" max="100" value="80"></div>
+      </div>
+      <div class="field"><label>Observaciones del comité</label><textarea rows="3" placeholder="Fortalezas, aspectos a considerar..."></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="closeModal(); showToast('Evaluación registrada')">Guardar evaluación</button>
+    </div>`);
+}
+
+function viewContratos(){
+  const rows = CONTRATOS.map(c=>`
+    <tr class="row-hover">
+      <td>${c.docente}</td>
+      <td>${c.curso}</td>
+      <td>${c.inicio}</td>
+      <td>${c.fin}</td>
+      <td>${estadoTag(c.estado)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="showToast('Descargando contrato (PDF simulado)')"><svg width="14" height="14"><use href="#i-file"/></svg> Ver</button></td>
+    </tr>`).join('');
+  return `
+  <div class="panel">
+    <div class="panel-head"><div><h3>Contratos docentes</h3><p>CU-07 · Generación, vigencia y documentación contractual</p></div>
+    <button class="btn btn-primary btn-sm" onclick="showToast('Contrato generado desde plantilla')"><svg width="15" height="15"><use href="#i-plus"/></svg> Generar contrato</button></div>
+    <table>
+      <thead><tr><th>Docente</th><th>Curso asociado</th><th>Inicio</th><th>Fin</th><th>Estado</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+const HORARIO_DATA = [
+  {dia:1,inicio:8,dur:2,curso:'Base de Datos I',aula:'B-204',color:'var(--primary-soft)',ink:'var(--primary)'},
+  {dia:1,inicio:14,dur:2,curso:'Ingeniería de Software',aula:'C-101',color:'var(--secondary-soft)',ink:'var(--secondary-ink)'},
+  {dia:3,inicio:8,dur:2,curso:'Base de Datos I',aula:'B-204',color:'var(--primary-soft)',ink:'var(--primary)'},
+  {dia:2,inicio:10,dur:2,curso:'Cálculo II',aula:'A-305',color:'var(--accent-soft)',ink:'var(--accent-ink)'},
+  {dia:4,inicio:10,dur:2,curso:'Cálculo II',aula:'A-305',color:'var(--accent-soft)',ink:'var(--accent-ink)'},
+  {dia:5,inicio:16,dur:2,curso:'Redes de Computadoras',aula:'B-110',color:'var(--danger-soft)',ink:'var(--danger-ink)'},
+];
+
+function viewAcademico(soloMio){
+  const dias = ['Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const horas = [8,10,12,14,16,18];
+  let cells = '<div class="head"></div>' + dias.map(d=>`<div class="head">${d}</div>`).join('');
+  horas.forEach(h=>{
+    cells += `<div class="time">${h}:00</div>`;
+    for(let d=1; d<=6; d++){
+      const item = HORARIO_DATA.find(x=>x.dia===d && x.inicio===h);
+      if(item){
+        cells += `<div><div class="block" style="background:${item.color};color:${item.ink};"><b>${item.curso}</b><br>${item.aula}</div></div>`;
+      } else {
+        cells += `<div></div>`;
+      }
+    }
+  });
+  const heading = soloMio ? 'Mi horario' : 'Cursos y horarios';
+  const sub = soloMio ? 'Ciclo 2026-I · 2 cursos asignados, 16 horas semanales' : 'CU-08 · Asignación académica sin cruces de horario';
+  return `
+  <div class="panel">
+    <div class="panel-head"><div><h3>${heading}</h3><p>${sub}</p></div>
+    ${!soloMio?'<button class="btn btn-primary btn-sm" onclick="showToast(&quot;Curso asignado sin conflictos de horario&quot;)"><svg width="15" height="15"><use href="#i-plus"/></svg> Asignar curso</button>':''}
+    </div>
+    <div class="panel-body"><div class="schedule">${cells}</div></div>
+  </div>`;
+}
+
+function viewAsistencia(soloMio){
+  const registros = [
+    {fecha:'04 jul 2026', docente:'Grecia Mamani Turpo', curso:'Cálculo II', entrada:'08:01', estado:'Puntual'},
+    {fecha:'04 jul 2026', docente:'Horacio Béjar Rivera', curso:'Base de Datos I', entrada:'08:14', estado:'Tardanza'},
+    {fecha:'03 jul 2026', docente:'Ana Luz Farfán Pino', curso:'Ing. de Software', entrada:'14:02', estado:'Puntual'},
+    {fecha:'03 jul 2026', docente:'Julio Cáceres Delgado', curso:'Redes', entrada:'—', estado:'Falta'},
+  ];
+  const filtered = soloMio ? registros.filter(r=>r.docente==='Grecia Mamani Turpo') : registros;
+  const map = {'Puntual':'tag-green','Tardanza':'tag-gold','Falta':'tag-red'};
+  const rows = filtered.map(r=>`
+    <tr class="row-hover"><td>${r.fecha}</td><td>${r.docente}</td><td>${r.curso}</td><td>${r.entrada}</td>
+    <td><span class="tag ${map[r.estado]}">${r.estado}</span></td></tr>`).join('');
+  return `
+  ${soloMio?`<div class="kpi-grid"><div class="kpi-card"><p class="label">Estado de hoy</p><p class="value">Sin marcar</p><p class="delta">Clase 08:00 · Base de Datos I</p></div></div>
+  <button class="btn btn-accent" style="margin-bottom:20px;" onclick="showToast('Ingreso registrado a las 07:58')"><svg width="15" height="15"><use href="#i-clock"/></svg> Marcar ingreso</button>`:''}
+  <div class="panel">
+    <div class="panel-head"><div><h3>${soloMio?'Mi asistencia':'Asistencia docente'}</h3><p>CU-09 · Registro digital de puntualidad, sin libros físicos manipulables</p></div></div>
+    <table>
+      <thead><tr><th>Fecha</th><th>Docente</th><th>Curso</th><th>Entrada</th><th>Estado</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+function viewMiPerfil(){
+  return `
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><div><h3>Mi postulación</h3><p>CONV-2026-014 · Ingeniería de Sistemas</p></div></div>
+      <div class="panel-body">
+        <div class="timeline">
+          <div class="tl-item"><span class="date">02 jul 2026</span><b>Postulación registrada</b><p>Formulario y datos personales completados.</p></div>
+          <div class="tl-item"><span class="date">03 jul 2026</span><b>Documentos validados</b><p>CV, título y certificaciones cargados correctamente.</p></div>
+          <div class="tl-item"><span class="date">05 jul 2026</span><b>En evaluación</b><p>El comité evaluador está revisando tu expediente.</p></div>
+          <div class="tl-item" style="opacity:0.45;"><span class="date">Pendiente</span><b>Entrevista y clase modelo</b><p>Se te notificará la fecha por correo institucional.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h3>Documentos del expediente</h3><p>CU-04 · Carga digital de documentos</p></div>
+      <button class="btn btn-sm" onclick="showToast('Selector de archivos abierto')"><svg width="14" height="14"><use href="#i-upload"/></svg> Subir</button></div>
+      <div class="panel-body">
+        <table>
+          <tbody>
+            <tr class="row-hover"><td><svg width="14" height="14" style="vertical-align:-2px;margin-right:6px;"><use href="#i-file"/></svg>Currículum vitae</td><td style="text-align:right;">${estadoTag('Contratado').replace('Contratado','Validado')}</td></tr>
+            <tr class="row-hover"><td><svg width="14" height="14" style="vertical-align:-2px;margin-right:6px;"><use href="#i-file"/></svg>Título profesional</td><td style="text-align:right;"><span class="tag tag-green">Validado</span></td></tr>
+            <tr class="row-hover"><td><svg width="14" height="14" style="vertical-align:-2px;margin-right:6px;"><use href="#i-file"/></svg>Certificado de estudios</td><td style="text-align:right;"><span class="tag tag-green">Validado</span></td></tr>
+            <tr class="row-hover"><td><svg width="14" height="14" style="vertical-align:-2px;margin-right:6px;"><use href="#i-file"/></svg>Constancia laboral</td><td style="text-align:right;"><span class="tag tag-gold">En revisión</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewReportes(){
+  return `
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><div><h3>Postulantes por estado</h3><p>Todas las convocatorias activas</p></div></div>
+      <div class="panel-body"><canvas id="chart-estado" height="220"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h3>Docentes contratados por facultad</h3><p>Ciclo académico 2026-I</p></div></div>
+      <div class="panel-body"><canvas id="chart-facultad" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><div><h3>Evolución de contrataciones</h3><p>Tiempo promedio de proceso, en días</p></div></div>
+    <div class="panel-body"><canvas id="chart-tiempo" height="180"></canvas></div>
+  </div>`;
+}
+
+function viewUsuarios(){
+  const rows = USUARIOS.map((u,i)=>`
+    <tr class="row-hover">
+      <td>${u.nombre}</td><td>${u.correo}</td><td><span class="tag tag-blue">${u.rol}</span></td>
+      <td><span class="tag ${u.activo?'tag-green':'tag-gray'}">${u.activo?'Activo':'Inactivo'}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="toggleUsuario(${i})">${u.activo?'Desactivar':'Activar'}</button></td>
+    </tr>`).join('');
+  return `
+  <div class="panel">
+    <div class="panel-head"><div><h3>Usuarios y roles</h3><p>CU-01 · Administración de accesos y permisos del sistema</p></div>
+    <button class="btn btn-primary btn-sm" onclick="showToast('Formulario de nuevo usuario abierto')"><svg width="15" height="15"><use href="#i-plus"/></svg> Nuevo usuario</button></div>
+    <table>
+      <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+function toggleUsuario(i){ USUARIOS[i].activo = !USUARIOS[i].activo; renderView('usuarios', currentRoleActive()); }
+
+/* ============================================================
+   MODAL / TOAST helpers
+   ============================================================ */
+function openModal(html){
+  document.getElementById('modal-box').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('show'); }
+document.getElementById('modal-overlay').addEventListener('click', e=>{ if(e.target.id==='modal-overlay') closeModal(); });
+
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+function currentRoleActive(){
+  const badge = document.getElementById('role-badge-top').textContent;
+  const found = ROLES.find(r=>r.label===badge);
+  return found ? found.id : 'administrador';
+}
+
+/* ============================================================
+   CHARTS
+   ============================================================ */
+function afterRender(viewId){
+  if(viewId==='dashboard'){
+    const ctx = document.getElementById('chart-dash');
+    if(ctx) new Chart(ctx, {
+      type:'doughnut',
+      data:{labels:['Registrado','En evaluación','Preseleccionado','Contratado','Rechazado'],
+        datasets:[{data:[1,2,1,1,1], backgroundColor:['#B4B2A9','#EF9F27','#7F77DD','#5DCAA5','#F09595']}]},
+      options:{plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},cutout:'62%'}
+    });
+  }
+  if(viewId==='reportes'){
+    new Chart(document.getElementById('chart-estado'), {
+      type:'doughnut',
+      data:{labels:['Registrado','En evaluación','Preseleccionado','Contratado','Rechazado'],
+        datasets:[{data:[1,2,1,1,1], backgroundColor:['#B4B2A9','#EF9F27','#7F77DD','#5DCAA5','#F09595']}]},
+      options:{plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},cutout:'55%'}
+    });
+    new Chart(document.getElementById('chart-facultad'), {
+      type:'bar',
+      data:{labels:['Sistemas','Sociales','Matemática','Humanidades','Derecho'],
+        datasets:[{label:'Docentes',data:[24,17,20,12,9],backgroundColor:'#20395C',borderRadius:5}]},
+      options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#EEE9DB'}},x:{grid:{display:false}}}}
+    });
+    new Chart(document.getElementById('chart-tiempo'), {
+      type:'line',
+      data:{labels:['Ene','Feb','Mar','Abr','May','Jun','Jul'],
+        datasets:[{label:'Proceso manual (días)',data:[95,90,88,84,80,75,70],borderColor:'#9E3B37',backgroundColor:'transparent',tension:0.35},
+        {label:'Con SIGCD (días)',data:[95,70,42,28,18,14,12],borderColor:'#2E6C58',backgroundColor:'transparent',tension:0.35}]},
+      options:{plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{y:{beginAtZero:true,grid:{color:'#EEE9DB'}},x:{grid:{display:false}}}}
+    });
+  }
+}
+</script>
+</body>
+</html>
